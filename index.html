@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Reelzone - AI Notepad</title>
+<style>
+  :root{
+    --bg:#050506; --surface:#141518; --surface2:#1c1e24; --rule:#2a2d36;
+    --gold:#2f8fe0; --gold-dim:#1c6bb5; --text:#f2f3f6; --muted:#8f95a3;
+    --ok:#4caf6d; --danger:#e8343e; --wait:#2f8fe0;
+    --red:#e8343e; --red-dark:#8f0f18; --blue:#2f8fe0; --blue-dark:#0d3b66;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:Georgia,'Times New Roman',serif;padding-bottom:30px;}
+  header{padding:22px 18px 14px;text-align:center;border-bottom:1px solid var(--rule);}
+  header h1{margin:0;letter-spacing:2px;font-size:28px;}
+  header h1 .brand-reel{color:var(--red);text-shadow:0 0 12px rgba(232,52,62,.35);}
+  header h1 .brand-zone{color:var(--blue);text-shadow:0 0 12px rgba(47,143,224,.35);}
+  header p{margin:4px 0 0;color:var(--muted);font-size:13px;}
+
+  .toprow{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;}
+  .icon-btn{background:var(--surface2);border:1px solid var(--rule);color:var(--text);border-radius:10px;
+    padding:8px 12px;font-size:13px;cursor:pointer;font-family:inherit;}
+  .icon-btn:active{opacity:.7;}
+
+  .main-tabs{display:flex;gap:8px;padding:0 18px 10px;}
+  .main-tab{flex:1;text-align:center;padding:10px 0;border-radius:10px;background:var(--surface2);
+    color:var(--muted);font-size:13px;letter-spacing:1px;cursor:pointer;border:1px solid var(--rule);}
+  .main-tab.active{background:var(--gold);color:#fff;font-weight:bold;border-color:var(--gold);}
+
+  .view{display:none;padding:0 18px;}
+  .view.active{display:block;}
+
+  .cat-scroll{display:flex;gap:8px;overflow-x:auto;padding:6px 0 14px;}
+  .cat-scroll::-webkit-scrollbar{display:none;}
+  .cat-chip{flex:0 0 auto;background:var(--surface2);border:1px solid var(--rule);color:var(--muted);
+    padding:9px 16px;border-radius:20px;font-size:13px;cursor:pointer;white-space:nowrap;}
+  .cat-chip.active{background:var(--gold);color:#fff;border-color:var(--gold);font-weight:bold;}
+  .cat-chip.add{border-style:dashed;color:var(--gold);}
+
+  .action-row{display:flex;gap:10px;margin-bottom:16px;}
+  .action-row .btn{flex:1;}
+  .btn{background:linear-gradient(135deg, var(--red), var(--blue));color:#fff;border:none;border-radius:10px;padding:13px;font-weight:bold;
+    font-size:14px;cursor:pointer;font-family:inherit;}
+  .btn.secondary{background:var(--surface2);color:var(--text);border:1px solid var(--rule);}
+  .btn.danger{background:transparent;color:var(--danger);border:1px solid var(--danger);}
+  .btn:disabled{opacity:.5;}
+  .btn.small{padding:8px 12px;font-size:12px;border-radius:8px;}
+
+  .status-bar{font-size:12.5px;color:var(--muted);text-align:center;padding:8px 0;min-height:18px;}
+  .status-bar.busy{color:var(--gold);}
+  .status-bar.err{color:var(--danger);}
+
+  .empty{color:var(--muted);text-align:center;padding:50px 10px;font-size:13.5px;}
+
+  .item-card{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:13px 15px;margin-bottom:9px;}
+  .item-title{font-size:15px;cursor:pointer;}
+  .item-title-row{display:flex;align-items:baseline;gap:9px;}
+  .item-date-inline{font-size:11px;color:var(--muted);flex:0 0 auto;white-space:nowrap;}
+  .item-actions{display:none;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .item-actions.show{display:flex;}
+  .item-edit-box{display:none;margin-top:8px;gap:8px;}
+  .item-edit-box.show{display:flex;}
+  .item-edit-box input{flex:1;background:var(--surface2);border:1px solid var(--rule);color:var(--text);
+    border-radius:8px;padding:9px;font-size:14px;font-family:inherit;}
+  .item-meta{font-size:11px;color:var(--muted);margin-top:3px;}
+  .item-meta-line{font-size:12.5px;color:var(--gold);margin-top:5px;line-height:1.4;}
+
+  input[type=text], textarea{width:100%;background:var(--surface2);border:1px solid var(--rule);color:var(--text);
+    border-radius:10px;padding:12px;font-size:14px;font-family:inherit;margin-bottom:10px;}
+
+  .modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:50;align-items:center;justify-content:center;padding:20px;}
+  .modal-bg.show{display:flex;}
+  .modal-box{background:var(--surface);border:1px solid var(--rule);border-radius:14px;padding:20px;max-width:400px;width:100%;}
+  .modal-box h3{margin-top:0;color:var(--gold);}
+  .modal-box .close-row{text-align:right;margin-top:8px;}
+
+  .chat-log{display:flex;flex-direction:column;gap:10px;padding:10px 0 16px;min-height:200px;}
+  .msg{max-width:85%;padding:11px 14px;border-radius:12px;font-size:14px;line-height:1.4;}
+  .msg.user{align-self:flex-end;background:var(--gold);color:#fff;}
+  .msg.ai{align-self:flex-start;background:var(--surface2);border:1px solid var(--rule);white-space:pre-wrap;}
+  .chat-input-row{display:flex;gap:8px;position:sticky;bottom:10px;}
+  .chat-input-row input{margin-bottom:0;}
+
+  .file-hidden{display:none;}
+  .cat-manage-row{display:flex;gap:8px;align-items:center;background:var(--surface);border:1px solid var(--rule);
+    border-radius:10px;padding:10px 12px;margin-bottom:8px;}
+  .cat-manage-row span{flex:1;}
+</style>
+</head>
+<body>
+
+  <!-- LOCK SCREEN (PASSWORD) -->
+  <div id="lockScreen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;">
+    <div style="max-width:340px;width:100%;text-align:center;">
+      <h1 style="letter-spacing:2px;font-size:30px;margin-bottom:2px;">
+        <span class="brand-reel">REEL</span><span class="brand-zone">ZONE</span>
+      </h1>
+      <p style="color:var(--muted);font-size:13px;margin-top:0;margin-bottom:26px;">Weka Password Kuingia</p>
+      <input type="password" id="lockPassInput" placeholder="Password" style="text-align:center;">
+      <button class="btn" id="lockSubmitBtn" style="width:100%;">Ingia</button>
+      <div class="status-bar" id="lockStatus"></div>
+    </div>
+  </div>
+
+  <div id="appRoot" style="display:none;">
+
+  <header>
+    <h1><span class="brand-reel">REEL</span><span class="brand-zone">ZONE</span></h1>
+    <p>AI Notepad ya Movies · v5</p>
+  </header>
+
+  <div class="toprow">
+    <button class="icon-btn" id="manageCatBtn">📂 Kategoria</button>
+    <button class="icon-btn" id="settingsBtn">⚙️ Mipangilio</button>
+    <button class="icon-btn" id="lockAppBtn">🔒 Funga</button>
+  </div>
+
+  <div class="main-tabs">
+    <div class="main-tab active" data-view="notepad">ORODHA</div>
+    <div class="main-tab" data-view="chat">REELZONECHAT</div>
+  </div>
+
+  <!-- NOTEPAD VIEW -->
+  <div class="view active" id="view-notepad">
+    <div class="cat-scroll" id="catScroll"></div>
+
+    <div class="action-row">
+      <button class="btn" id="cameraBtn">📷 Piga Picha</button>
+      <button class="btn secondary" id="galleryBtn">🖼️ Pakia Picha</button>
+    </div>
+    <input type="file" accept="image/*" capture="environment" class="file-hidden" id="cameraInput">
+    <input type="file" accept="image/*" class="file-hidden" id="galleryInput">
+
+    <div class="status-bar" id="statusBar"></div>
+
+    <div id="itemList"></div>
+  </div>
+
+  <!-- CHAT VIEW -->
+  <div class="view" id="view-chat">
+    <div style="text-align:right;margin-bottom:6px;">
+      <span class="icon-btn" id="clearChatBtn" style="cursor:pointer;color:var(--danger);border-color:var(--danger);">🗑️ Futa Chat Zote</span>
+    </div>
+    <div class="chat-log" id="chatLog"></div>
+    <div class="chat-input-row">
+      <input type="text" id="chatInput" placeholder="Uliza kuhusu orodha yako...">
+      <button class="btn" id="chatSendBtn" style="flex:0 0 auto;">Tuma</button>
+    </div>
+    <div class="status-bar" id="chatStatus"></div>
+  </div>
+
+  <!-- SETTINGS MODAL -->
+  <div class="modal-bg" id="settingsModal">
+    <div class="modal-box">
+      <h3>Mipangilio ya AI</h3>
+      <p style="color:var(--muted);font-size:13px;">
+        Weka Gemini API Key yako (bure kutoka
+        <a href="https://aistudio.google.com/app/apikey" target="_blank" style="color:var(--gold);">Google studio</a>).
+        Inahifadhiwa kwenye simu yako pekee, haitumwi popote isipokuwa Google wakati wa kuchambua.
+      </p>
+      <input type="text" id="apiKeyInput" placeholder="AIzaSy...">
+      <button class="btn" id="saveKeyBtn">Hifadhi funguo</button>
+
+      <h3 style="margin-top:22px;">Badilisha Password</h3>
+      <input type="password" id="oldPassInput" placeholder="Password ya sasa">
+      <input type="password" id="newPassInput" placeholder="Password mpya">
+      <button class="btn secondary" id="changePassBtn">Badilisha Password</button>
+      <div class="status-bar" id="passChangeStatus"></div>
+
+      <h3 style="margin-top:22px;color:var(--danger);">Eneo la Hatari</h3>
+      <p style="color:var(--muted);font-size:12.5px;">Hii itafuta kategoria zote, majina yote, na chat zote za reelzone kwenye simu hii. Haiwezi kurudishwa.</p>
+      <button class="btn danger" id="resetAllBtn" style="width:100%;">🗑️ Futa Data Zote za App</button>
+
+      <div class="close-row"><span class="icon-btn" id="closeSettingsBtn" style="cursor:pointer;">Funga</span></div>
+    </div>
+  </div>
+
+  <!-- CATEGORY MANAGE MODAL -->
+  <div class="modal-bg" id="catModal">
+    <div class="modal-box">
+      <h3>Kategoria</h3>
+      <input type="text" id="newCatInput" placeholder="mfano: Series za Kihindi">
+      <button class="btn" id="addCatBtn">Ongeza Kategoria</button>
+      <div id="catManageList" style="margin-top:14px;"></div>
+      <div class="close-row"><span class="icon-btn" id="closeCatBtn" style="cursor:pointer;">Funga</span></div>
+    </div>
+  </div>
+
+  </div><!-- /appRoot -->
+
+<script>
+'use strict';
+
+// ======================= STATE (OFFLINE - LOCALSTORAGE) =======================
+const LS_CAT = 'rz_categories';
+const LS_ITEMS = 'rz_items';
+const LS_KEY = 'rz_gemini_key';
+const LS_CHAT = 'rz_chat_history';
+const LS_ACTIVE_CAT = 'rz_active_cat';
+const LS_PASS = 'rz_password';
+
+function loadJSON(key, fallback) {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? JSON.parse(raw) : fallback;
+  } catch (e) { return fallback; }
+}
+function saveJSON(key, val) {
+  localStorage.setItem(key, JSON.stringify(val));
+}
+
+let categories = loadJSON(LS_CAT, null);
+if (!categories) {
+  categories = [
+    { id: 'muvies', name: 'Muvies' },
+    { id: 'series', name: 'Series' },
+    { id: 'kihindi', name: 'Movies za Kihindi' },
+    { id: 'kichina', name: 'Movies za Kichina' },
+    { id: 'cartoon', name: 'Cartoon' }
+  ];
+  saveJSON(LS_CAT, categories);
+}
+let items = loadJSON(LS_ITEMS, []);
+let chatHistory = loadJSON(LS_CHAT, []);
+let activeCat = localStorage.getItem(LS_ACTIVE_CAT) || (categories[0] ? categories[0].id : null);
+let openItemId = null;
+let editingItemId = null;
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function escapeHtml(str) {
+  return (str || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function ensureCategoryByName(name) {
+  const found = categories.find(c => c.name.trim().toLowerCase() === name.trim().toLowerCase());
+  if (found) return found.id;
+  const cat = { id: uid(), name };
+  categories.push(cat);
+  saveJSON(LS_CAT, categories);
+  return cat.id;
+}
+
+// ======================= CATEGORIES =======================
+function renderCategoryChips() {
+  const scroll = document.getElementById('catScroll');
+  if (categories.length === 0) {
+    scroll.innerHTML = '<div class="cat-chip add" id="chipAddCat">+ Ongeza Kategoria</div>';
+    document.getElementById('chipAddCat').addEventListener('click', openCatModal);
+    return;
+  }
+  scroll.innerHTML = categories.map(c => `
+    <div class="cat-chip ${activeCat === c.id ? 'active' : ''}" data-cat="${c.id}">${escapeHtml(c.name)}</div>
+  `).join('') + '<div class="cat-chip add" id="chipAddCat">+</div>';
+
+  scroll.querySelectorAll('.cat-chip[data-cat]').forEach(chip => {
+    chip.addEventListener('click', () => {
+      activeCat = chip.dataset.cat;
+      localStorage.setItem(LS_ACTIVE_CAT, activeCat);
+      openItemId = null;
+      renderCategoryChips();
+      renderItems();
+    });
+  });
+  document.getElementById('chipAddCat').addEventListener('click', openCatModal);
+}
+
+function renderCatManageList() {
+  const box = document.getElementById('catManageList');
+  if (categories.length === 0) {
+    box.innerHTML = '<div class="empty">Bado hakuna kategoria.</div>';
+    return;
+  }
+  box.innerHTML = categories.map(c => {
+    const count = items.filter(i => i.catId === c.id).length;
+    return `
+    <div class="cat-manage-row">
+      <span>${escapeHtml(c.name)} <span style="color:var(--muted);font-size:12px;">(${count})</span></span>
+      <span class="icon-btn" style="cursor:pointer;color:var(--danger);border-color:var(--danger);" onclick="deleteCategory('${c.id}')">Futa</span>
+    </div>`;
+  }).join('');
+}
+
+function openCatModal() {
+  renderCatManageList();
+  document.getElementById('catModal').classList.add('show');
+}
+document.getElementById('closeCatBtn').addEventListener('click', () => {
+  document.getElementById('catModal').classList.remove('show');
+});
+document.getElementById('manageCatBtn').addEventListener('click', openCatModal);
+
+document.getElementById('addCatBtn').addEventListener('click', () => {
+  const inp = document.getElementById('newCatInput');
+  const name = inp.value.trim();
+  if (!name) return;
+  const exists = categories.some(c => c.name.trim().toLowerCase() === name.toLowerCase());
+  if (exists) { alert('Kategoria hii tayari ipo.'); return; }
+  const cat = { id: uid(), name };
+  categories.push(cat);
+  saveJSON(LS_CAT, categories);
+  inp.value = '';
+  activeCat = cat.id;
+  localStorage.setItem(LS_ACTIVE_CAT, activeCat);
+  renderCategoryChips();
+  renderCatManageList();
+  renderItems();
+});
+
+window.deleteCategory = (catId) => {
+  const count = items.filter(i => i.catId === catId).length;
+  const msg = count > 0
+    ? `Kategoria hii ina majina ${count}. Ukiifuta, majina yote ndani yake yatafutwa pia. Endelea?`
+    : 'Futa kategoria hii?';
+  if (!confirm(msg)) return;
+  categories = categories.filter(c => c.id !== catId);
+  items = items.filter(i => i.catId !== catId);
+  saveJSON(LS_CAT, categories);
+  saveJSON(LS_ITEMS, items);
+  if (activeCat === catId) activeCat = categories[0] ? categories[0].id : null;
+  renderCategoryChips();
+  renderCatManageList();
+  renderItems();
+};
+
+// ======================= ITEMS (NOTEPAD) =======================
+function renderItems() {
+  const list = document.getElementById('itemList');
+  if (!activeCat) {
+    list.innerHTML = '<div class="empty">Ongeza kategoria kwanza kisha piga/pakia picha.</div>';
+    return;
+  }
+  const catItems = items.filter(i => i.catId === activeCat).sort((a, b) => b.createdAt - a.createdAt);
+  if (catItems.length === 0) {
+    list.innerHTML = '<div class="empty">Bado hakuna majina hapa. Piga au pakia picha yenye majina ya movies.</div>';
+    return;
+  }
+  list.innerHTML = catItems.map(it => {
+    return `
+    <div class="item-card" data-id="${it.id}">
+      <div class="item-title" onclick="toggleItem('${it.id}')">${escapeHtml(it.title)}</div>
+      <div class="item-actions ${openItemId === it.id ? 'show' : ''}" id="actions-${it.id}">
+        <button class="btn small secondary" onclick="describeItem('${it.id}')">ℹ️ Maelezo</button>
+        <button class="btn small secondary" onclick="reanalyzeItem('${it.id}')">🔄 Chambua Upya</button>
+        <button class="btn small secondary" onclick="copyItem('${it.id}')">📋 Copy</button>
+        <button class="btn small secondary" onclick="startEditItem('${it.id}')">✏️ Hariri</button>
+        <select class="btn small secondary" style="width:auto;" onchange="moveItemCategory('${it.id}', this.value)">
+          <option value="">↔ Hamisha...</option>
+          ${categories.filter(c => c.id !== it.catId).map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('')}
+        </select>
+        <button class="btn small danger" onclick="deleteItem('${it.id}')">🗑️ Futa</button>
+      </div>
+      <div class="item-edit-box ${editingItemId === it.id ? 'show' : ''}" id="editbox-${it.id}">
+        <input type="text" id="editinput-${it.id}" value="${escapeHtml(it.title)}">
+        <button class="btn small" onclick="saveEditItem('${it.id}')">✓</button>
+      </div>
+    </div>
+  `;
+  }).join('');
+}
+
+window.toggleItem = (id) => {
+  openItemId = openItemId === id ? null : id;
+  editingItemId = null;
+  renderItems();
+};
+
+window.copyItem = (id) => {
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  const doFallback = () => {
+    const ta = document.createElement('textarea');
+    ta.value = it.title;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(it.title).catch(doFallback);
+  } else {
+    doFallback();
+  }
+  flashStatus('Jina limenakiliwa: ' + it.title);
+};
+
+window.startEditItem = (id) => {
+  editingItemId = id;
+  openItemId = null;
+  renderItems();
+  const inp = document.getElementById('editinput-' + id);
+  if (inp) { inp.focus(); inp.select(); }
+};
+
+window.saveEditItem = (id) => {
+  const inp = document.getElementById('editinput-' + id);
+  const val = inp.value.trim();
+  if (!val) { alert('Jina haliwezi kuwa tupu.'); return; }
+  const it = items.find(i => i.id === id);
+  if (it) it.title = val;
+  saveJSON(LS_ITEMS, items);
+  editingItemId = null;
+  renderItems();
+};
+
+window.deleteItem = (id) => {
+  if (!confirm('Futa jina hili?')) return;
+  items = items.filter(i => i.id !== id);
+  saveJSON(LS_ITEMS, items);
+  renderItems();
+};
+
+window.moveItemCategory = (id, newCatId) => {
+  if (!newCatId) return;
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  it.catId = newCatId;
+  saveJSON(LS_ITEMS, items);
+  openItemId = null;
+  renderItems();
+  flashStatus('Imehamishwa.');
+};
+
+window.reanalyzeItem = async (id) => {
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  if (!getApiKey()) {
+    alert('Weka funguo kwanza kwenye Mipangilio (⚙️).');
+    document.getElementById('settingsModal').classList.add('show');
+    return;
+  }
+  setStatus(`Inachambua upya "${it.title}"...`, 'busy');
+  try {
+    const result = await callGeminiReanalyze(it.title);
+    if (result) {
+      it.genre = result.genre || '';
+      it.description = result.description || '';
+      saveJSON(LS_ITEMS, items);
+      renderItems();
+      flashStatus(`"${it.title}" imechambuliwa upya.`);
+    } else {
+      setStatus('Imeshindwa kuchambua upya. Jaribu tena.', 'err');
+    }
+  } catch (err) {
+    setStatus('Tatizo: ' + err.message, 'err');
+  }
+};
+
+async function callGeminiReanalyze(title) {
+  const VALID_GENRES = ['Action', 'Kutisha', 'Mapenzi', 'Vichekesho', 'Drama', 'Sayansi na Fantasia', 'Uhalifu', 'Vita', 'Familia', 'Nyaraka', 'Haijulikani'];
+  const prompt = `Movie/series yenye jina "${title}" - chambua vitu viwili kwa kutumia maarifa yako ya jumla:
+1. "genre" - CHAGUA MOJA TU kutoka kwenye orodha hii pekee, kulingana na HADITHI KUU (dominant storyline) ya movie/series hiyo: "Aksheni", "Kutisha", "Mapenzi", "Vichekesho", "Drama", "Sayansi na Fantasia", "Uhalifu", "Vita", "Familia", "Nyaraka". Angalia hadithi kuu, sio tu kama ni movie ya watoto - mfano kama hadithi kuu ni ya mapenzi kati ya wahusika, chagua "Mapenzi"; kama ina mzozo mkubwa wa kihisia/kimaisha, chagua "Drama". Tumia "Familia" TU pale ambapo hakuna mzozo mahususi wa kimapenzi/kidrama. Kama huna uhakika kabisa unamtambua movie/series hii, chagua "Haijulikani". USITUMIE kamwe "Muziki".
+2. "description" - maelezo mafupi (sentensi 1-2) ya TUKIO HALISI la movie/series HIYO MAALUM, TU kama unaitambua HASA na una uhakika. Kama huna uhakika ni movie/series gani hasa, ACHA "description" wazi kabisa (""). USIBUNI hadithi.
+
+Rudisha JSON pekee: {"genre": "...", "description": "..."}`;
+
+  const parts = [{ text: prompt }];
+  const config = {
+    responseMimeType: 'application/json',
+    responseSchema: {
+      type: 'OBJECT',
+      properties: {
+        genre: { type: 'STRING', enum: [...VALID_GENRES, 'Haijulikani'] },
+        description: { type: 'STRING' }
+      },
+      required: ['genre']
+    }
+  };
+  const text = await geminiRequest(parts, config);
+  try {
+    const obj = JSON.parse(text);
+    return {
+      genre: VALID_GENRES.includes((obj.genre || '').trim()) ? obj.genre.trim() : '',
+      description: (typeof obj.description === 'string' && !MUSIC_WORDS.test(obj.description)) ? obj.description.trim() : ''
+    };
+  } catch (e) { return null; }
+}
+
+window.describeItem = (id) => {
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  if (it.description) {
+    const metaParts = [it.genre, it.description].filter(p => p && String(p).trim());
+    alert(`${it.title}\n\n${metaParts.join(' / ')}`);
+    return;
+  }
+  document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelector('.main-tab[data-view="chat"]').classList.add('active');
+  document.getElementById('view-chat').classList.add('active');
+  document.getElementById('chatInput').value = `Nieleze kwa ufupi kuhusu "${it.title}" - ni ya aina gani, hadithi ni nini kwa ufupi, na mwaka ikiwa unajua. Kama hujui hasa ni movie/series gani, sema hivyo waziwazi.`;
+  sendChat();
+};
+
+function addAnalyzedItemsAuto(aiItems) {
+  const catCache = {}; // type -> catId, ili tusiitane ensureCategoryByName mara nyingi
+  let added = 0, skipped = 0;
+  const touchedCats = new Set();
+
+  aiItems.forEach(ai => {
+    const title = (ai.title || '').trim();
+    if (!title) return;
+
+    let targetCatName;
+    if (ai.type === 'series') targetCatName = 'Series';
+    else if (ai.type === 'bongo') targetCatName = 'Bongo Muvies';
+    else targetCatName = 'Singo Muvies';
+
+    if (!catCache[targetCatName]) catCache[targetCatName] = ensureCategoryByName(targetCatName);
+    const catId = catCache[targetCatName];
+    touchedCats.add(catId);
+
+    const existingLower = items.filter(i => i.catId === catId).map(i => i.title.toLowerCase());
+    if (existingLower.includes(title.toLowerCase())) { skipped++; return; }
+
+    items.push({
+      id: uid(),
+      catId,
+      title,
+      genre: (ai.genre || '').trim(),
+      description: (ai.description || '').trim(),
+      createdAt: Date.now()
+    });
+    added++;
+  });
+
+  saveJSON(LS_ITEMS, items);
+  return { added, skipped, touchedCats: Array.from(touchedCats) };
+}
+
+// ======================= STATUS BAR =======================
+function setStatus(text, mode) {
+  const bar = document.getElementById('statusBar');
+  bar.textContent = text || '';
+  bar.className = 'status-bar' + (mode === 'busy' ? ' busy' : mode === 'err' ? ' err' : '');
+}
+function flashStatus(text) {
+  setStatus(text, '');
+  setTimeout(() => { if (document.getElementById('statusBar').textContent === text) setStatus(''); }, 2500);
+}
+
+// ======================= SETTINGS (API KEY) =======================
+function getApiKey() { return localStorage.getItem(LS_KEY) || ''; }
+
+document.getElementById('settingsBtn').addEventListener('click', () => {
+  document.getElementById('apiKeyInput').value = getApiKey();
+  document.getElementById('settingsModal').classList.add('show');
+});
+document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+  document.getElementById('settingsModal').classList.remove('show');
+});
+document.getElementById('saveKeyBtn').addEventListener('click', () => {
+  const key = document.getElementById('apiKeyInput').value.trim();
+  if (!key) { alert('Weka funguo kwanza.'); return; }
+  localStorage.setItem(LS_KEY, key);
+  document.getElementById('settingsModal').classList.remove('show');
+  flashStatus('API Key imehifadhiwa.');
+});
+
+// ======================= MAIN TABS =======================
+document.querySelectorAll('.main-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('view-' + tab.dataset.view).classList.add('active');
+  });
+});
+
+// ======================= IMAGE CAPTURE / RESIZE =======================
+document.getElementById('cameraBtn').addEventListener('click', () => document.getElementById('cameraInput').click());
+document.getElementById('galleryBtn').addEventListener('click', () => document.getElementById('galleryInput').click());
+document.getElementById('cameraInput').addEventListener('change', handleImageFile);
+document.getElementById('galleryInput').addEventListener('change', handleImageFile);
+
+function resizeImageFile(file, maxDim) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Imeshindwa kusoma picha.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Picha haisomeki. Jaribu picha nyingine.'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > height && width > maxDim) {
+          height = Math.round(height * (maxDim / width));
+          width = maxDim;
+        } else if (height > maxDim) {
+          width = Math.round(width * (maxDim / height));
+          height = maxDim;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
+        resolve(dataUrl.split(',')[1]);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleImageFile(e) {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  if (!getApiKey()) {
+    alert('Weka funguo kwanza kwenye Mipangilio (⚙️).');
+    document.getElementById('settingsModal').classList.add('show');
+    return;
+  }
+  setStatus('Inaandaa picha...', 'busy');
+  try {
+    const base64 = await resizeImageFile(file, 900);
+    setStatus('Reelzone inachambua picha na kutambua kila movie... (inaweza kuchukua sekunde chache)', 'busy');
+    const aiItems = await callGeminiVision(base64);
+    if (!aiItems || aiItems.length === 0) {
+      setStatus('Haikupata majina yoyote ya movie kwenye picha hii. Jaribu picha iliyo wazi zaidi.', 'err');
+      return;
+    }
+    const { added, skipped, touchedCats } = addAnalyzedItemsAuto(aiItems);
+    if (touchedCats.length && !touchedCats.includes(activeCat)) activeCat = touchedCats[0];
+    renderCategoryChips();
+    renderItems();
+    setStatus(`Imeongeza majina ${added} mapya na kuyapanga kikategoria${skipped ? ' (' + skipped + ' yalikuwepo tayari)' : ''}.`, '');
+  } catch (err) {
+    setStatus('Tatizo: ' + err.message, 'err');
+  }
+}
+
+// ======================= GEMINI API =======================
+const GEMINI_MODEL = 'gemini-2.5-flash';
+
+async function geminiRequest(parts, extraConfig) {
+  const key = getApiKey();
+  if (!key) throw new Error('Hakuna funguo uweke kwenye Mipangilio.');
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+  const body = {
+    contents: [{ role: 'user', parts }],
+    generationConfig: Object.assign(
+      { temperature: 0.2, thinkingConfig: { thinkingBudget: 0 } },
+      extraConfig || {}
+    )
+  };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 75000);
+  let res;
+  try {
+    res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body),
+      signal: controller.signal
+    });
+  } catch (e) {
+    if (e.name === 'AbortError') throw new Error('Muda umeisha - mtandao mdogo sana kwa sasa. Jaribu tena, au subiri mtandao uwe bora zaidi.');
+    throw new Error('Imeshindwa kuunganisha na mtandao. Angalia internet yako.');
+  } finally {
+    clearTimeout(timeout);
+  }
+  let data;
+  try { data = await res.json(); } catch (e) { throw new Error('Jibu la reelzone halieleweki.'); }
+  if (!res.ok) {
+    const apiMsg = data && data.error && data.error.message ? data.error.message : ('HTTP ' + res.status);
+    throw new Error('AI imekataa ombi: ' + apiMsg);
+  }
+  const cand = data.candidates && data.candidates[0];
+  if (!cand || !cand.content || !cand.content.parts || !cand.content.parts[0]) {
+    if (cand && cand.finishReason === 'SAFETY') throw new Error('Picha/ujumbe umezuiwa na kanuni za usalama za AI.');
+    throw new Error('reelzone haikurudisha jibu. Jaribu tena.');
+  }
+  return cand.content.parts.map(p => p.text || '').join('');
+}
+
+async function callGeminiVision(base64Jpeg) {
+  const prompt = `Angalia picha hii kwa makini sana. Picha inaweza kuwa screenshot, orodha kwenye karatasi, folda ya faili, au picha ya skrini ya TV/simu, inayoonyesha majina ya movies na/au series.
+
+MUHIMU SANA - KATAZWA KABISA: Kwenye picha kunaweza kuwa na vitu VISIVYO movie/series - kama nyimbo/muziki/wimbo, albamu, majina ya wasanii/waimbaji, apps, hati (documents), au maandishi mengine yasiyohusiana. USIVIWEKE HIVYO kwenye orodha yako kabisa - chukua TU majina ambayo ni movie au series za kweli. Neno "Muziki" halitakiwi kuonekana popote kwenye jibu lako - si kwenye title, si kwenye genre, si kwenye description. Kama huna uhakika kama kitu ni movie/series au ni wimbo, USIKIWEKE kwenye orodha (ni bora kuacha kuliko kukosea).
+
+Kwa kila movie/series unayoiona wazi kwenye picha, chambua vitu vinne:
+1. "title" - jina la movie/series kama linavyoonekana kwenye picha (bila namba za orodha).
+2. "type" - moja ya haya matatu pekee:
+   - "series" = kama ni TV series/season (ina neno "Season", "S01/S02...", "Episode", "Msimu", "Sehemu ya...", namba ya season, au unajua ni series/TV show). Kuwa makini sana kutambua hii - hata kama kuna picha moja tu yenye neno "Season" ndani ya jina, ni "series" bila shaka.
+   - "bongo" = kama ni movie ya Kibongo/Kitanzania/Kiswahili (jina la Kiswahili, au unajua ni production ya Tanzania/Bongo movie)
+   - "movie" = movie moja ya kawaida (Hollywood, Bollywood, n.k.) isiyo series wala bongo
+3. "genre" - CHAGUA MOJA TU kutoka kwenye orodha hii pekee, kulingana na HADITHI KUU (dominant storyline) ya movie/series husika: "Aksheni", "Kutisha", "Mapenzi", "Vichekesho", "Drama", "Sayansi na Fantasia", "Uhalifu", "Vita", "Familia", "Nyaraka". MUHIMU kuhusu kuchagua: angalia hadithi kuu ndani ya movie hiyo, sio tu kama ni movie ya watoto. Mfano: kama hadithi kuu ni ya mapenzi kati ya wahusika (kama "Beauty and the Beast", "Cinderella"), chagua "Mapenzi", sio "Familia". Kama hadithi kuu ina mzozo mkubwa wa kihisia/kimaisha (kama "The Lion King"), chagua "Drama", sio "Familia". Tumia "Familia" TU pale ambapo movie ni ya kawaida ya kufurahisha familia bila mzozo mahususi wa kimapenzi/kidrama uliojitokeza wazi. Kama huna uhakika kabisa ni aina gani, chagua "Haijulikani". USITUMIE kamwe "Muziki" au aina yoyote isiyo kwenye orodha hii - hii ni orodha ya aina za MOVIE, sio ya nyimbo.
+4. "description" - maelezo mafupi (sentensi 1-2) ya TUKIO HALISI lililopo kwenye movie/series HIYO MAALUM (sio ya kubuni). MUHIMU SANA: Andika maelezo TU kama unamtambua HASA movie/series hiyo na una uhakika na tukio lake halisi. Kama hujambo jina hilo, au huna uhakika kama ni movie gani hasa (kwa mfano jina halisomeki vizuri, au kuna movie nyingi zenye jina kama hilo), ACHA "description" wazi kabisa (""). USIBUNI kabisa hadithi ili tu kujaza nafasi - ni bora kuacha wazi kuliko kutoa taarifa isiyo ya kweli.
+
+Rudisha JSON pekee, bila maandishi mengine yoyote, kulingana na muundo: 
+{"items": [{"title": "...", "type": "movie|series|bongo", "genre": "...", "description": "..."}]}
+
+Kama hakuna majina ya movie/series kabisa kwenye picha (mfano ni nyimbo tu), rudisha orodha tupu ya items.`;
+
+  const parts = [
+    { text: prompt },
+    { inline_data: { mime_type: 'image/jpeg', data: base64Jpeg } }
+  ];
+  const config = {
+    responseMimeType: 'application/json',
+    responseSchema: {
+      type: 'OBJECT',
+      properties: {
+        items: {
+          type: 'ARRAY',
+          items: {
+            type: 'OBJECT',
+            properties: {
+              title: { type: 'STRING' },
+              type: { type: 'STRING', enum: ['movie', 'series', 'bongo'] },
+              genre: {
+                type: 'STRING',
+                enum: ['Action', 'Kutisha', 'Mapenzi', 'Vichekesho', 'Drama', 'Sayansi na Fantasia', 'Uhalifu', 'Vita', 'Familia', 'Nyaraka', 'Haijulikani']
+              },
+              description: { type: 'STRING' }
+            },
+            required: ['title', 'type']
+          }
+        }
+      },
+      required: ['items']
+    }
+  };
+  const text = await geminiRequest(parts, config);
+  return parseItemsFromResponse(text);
+}
+
+// Neno "muziki" (na visawe vyake) hairuhusiwi kabisa popote kwenye jina, aina, mwaka, wala maelezo.
+// Kama neno hilo litaonekana, tunaondoa kipengele husika kabisa kutoka kwenye orodha (si kulisafisha tu maandishi).
+const MUSIC_WORDS = /muziki|nyimbo|wimbo|mwimbaji|msanii wa muziki|\bsong\b|\bmusic\b|\balbum\b/i;
+
+function parseItemsFromResponse(text) {
+  const VALID_GENRES = ['Action', 'Kutisha', 'Mapenzi', 'Vichekesho', 'Drama', 'Sayansi na Fantasia', 'Uhalifu', 'Vita', 'Familia', 'Nyaraka', 'Haijulikani'];
+  const normalize = (arr) => arr
+    .filter(x => x && typeof x.title === 'string' && x.title.trim())
+    .map(x => ({
+      title: x.title.trim(),
+      type: ['movie', 'series', 'bongo'].includes(x.type) ? x.type : 'movie',
+      genre: (typeof x.genre === 'string' && VALID_GENRES.includes(x.genre.trim())) ? x.genre.trim() : '',
+      description: typeof x.description === 'string' ? x.description.trim() : ''
+    }))
+    // Usalama wa ziada: futa kabisa jina lolote lenye neno la muziki popote ndani yake
+    .filter(x => !MUSIC_WORDS.test(x.title) && !MUSIC_WORDS.test(x.genre) && !MUSIC_WORDS.test(x.description));
+  // Jaribu JSON safi kwanza
+  try {
+    const obj = JSON.parse(text);
+    if (Array.isArray(obj.items)) return normalize(obj.items);
+  } catch (e) { /* endelea chini */ }
+  // Fallback: chomoa JSON block kutoka ndani ya maandishi
+  const match = text.match(/\{[\s\S]*\}/);
+  if (match) {
+    try {
+      const obj = JSON.parse(match[0]);
+      if (Array.isArray(obj.items)) return normalize(obj.items);
+    } catch (e) { /* endelea chini */ }
+  }
+  // Fallback ya mwisho: kila mstari kama jina moja, bila maelezo (salama, hakuna kubuni)
+  return text.split('\n')
+    .map(l => l.replace(/^[-*\d.)\s]+/, '').trim())
+    .filter(l => l.length > 1)
+    .filter(l => !MUSIC_WORDS.test(l))
+    .map(title => ({ title, type: 'movie', genre: '', description: '' }));
+}
+
+// ======================= AI CHAT (INAJUA DATA YOTE YA APP) =======================
+function buildAppContext() {
+  if (items.length === 0) return 'Orodha ya mtumiaji bado ipo tupu, hakuna movie/series yoyote iliyohifadhiwa bado.';
+  let out = '';
+  categories.forEach(c => {
+    const catItems = items.filter(i => i.catId === c.id);
+    if (catItems.length === 0) return;
+    out += `\nKategoria: ${c.name} (jumla ${catItems.length})\n`;
+    catItems.forEach(i => { out += `- ${i.title}\n`; });
+  });
+  return out || 'Orodha ya mtumiaji bado ipo tupu.';
+}
+
+function renderChat() {
+  const log = document.getElementById('chatLog');
+  if (chatHistory.length === 0) {
+    log.innerHTML = '<div class="empty">Uliza chochote kuhusu orodha yako ya movies. Mfano: "Nina movie ngapi za Kihindi?" au "Nionyeshe majina yote ya Series."</div>';
+    return;
+  }
+  log.innerHTML = chatHistory.map(m => `<div class="msg ${m.role}">${escapeHtml(m.text)}</div>`).join('');
+  log.scrollTop = log.scrollHeight;
+}
+
+document.getElementById('chatSendBtn').addEventListener('click', sendChat);
+document.getElementById('chatInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') sendChat();
+});
+
+async function sendChat() {
+  const input = document.getElementById('chatInput');
+  const question = input.value.trim();
+  if (!question) return;
+  if (!getApiKey()) {
+    alert('Weka funguo kwanza kwenye Mipangilio (⚙️).');
+    document.getElementById('settingsModal').classList.add('show');
+    return;
+  }
+  input.value = '';
+  chatHistory.push({ role: 'user', text: question });
+  saveJSON(LS_CHAT, chatHistory);
+  renderChat();
+  const statusEl = document.getElementById('chatStatus');
+  statusEl.textContent = 'reelzone inafikiri...';
+  statusEl.className = 'status-bar busy';
+
+  const context = buildAppContext();
+  const prompt = `Wewe ni msaidizi wa app ya "Reelzone AI Notepad". Una uwezo MBILI:
+1) MAARIFA YAKO YA JUMLA kuhusu movies na series duniani - ukiulizwa kuhusu jina lolote la movie/series (hata kama halijahifadhiwa ndani ya app), tumia unachokijua kuelezea kwa ufupi: ni ya aina gani (action, drama, n.k), hadithi kwa ufupi, mwaka, na maarufu kwa nini - kwa Kiswahili rahisi.
+2) TAARIFA YA APP - hapa chini ni orodha ya majina ambayo mtumiaji AMESHAHIFADHI ndani ya app yake, yaliyopangwa kwa kategoria. Tumia hii kujibu maswali kuhusu app yenyewe (ni nini kimehifadhiwa, ngapi, kwenye kategoria gani, n.k.)
+${context}
+
+Kanuni: kama swali ni kuhusu movie/series fulani (jina, maelezo, hadithi), jibu kwa maarifa yako ya jumla hata kama haipo kwenye orodha ya app. Kama swali ni kuhusu app yenyewe (orodha, idadi, kategoria), tumia taarifa ya app hapo juu. Jibu kwa Kiswahili, kwa ufupi na moja kwa moja. Kama kweli hujui jibu (hata kwa maarifa yako ya jumla), sema hivyo waziwazi badala ya kubuni jibu.
+
+Swali la mtumiaji: ${question}`;
+
+  try {
+    const answer = await geminiRequest([{ text: prompt }], {});
+    chatHistory.push({ role: 'ai', text: answer.trim() });
+    saveJSON(LS_CHAT, chatHistory);
+    statusEl.textContent = '';
+    statusEl.className = 'status-bar';
+  } catch (err) {
+    chatHistory.push({ role: 'ai', text: 'Samahani, imeshindwa: ' + err.message });
+    saveJSON(LS_CHAT, chatHistory);
+    statusEl.textContent = '';
+    statusEl.className = 'status-bar';
+  }
+  renderChat();
+}
+
+// ======================= PASSWORD LOCK =======================
+function getPassword() {
+  let p = localStorage.getItem(LS_PASS);
+  if (!p) { p = 'reelzone1'; localStorage.setItem(LS_PASS, p); }
+  return p;
+}
+
+function unlockApp() {
+  document.getElementById('lockScreen').style.display = 'none';
+  document.getElementById('appRoot').style.display = 'block';
+}
+
+function tryUnlock() {
+  const inp = document.getElementById('lockPassInput');
+  const statusEl = document.getElementById('lockStatus');
+  if (inp.value === getPassword()) {
+    inp.value = '';
+    statusEl.textContent = '';
+    statusEl.className = 'status-bar';
+    unlockApp();
+  } else {
+    statusEl.textContent = 'Password sio sahihi. Jaribu tena.';
+    statusEl.className = 'status-bar err';
+  }
+}
+document.getElementById('lockSubmitBtn').addEventListener('click', tryUnlock);
+document.getElementById('lockPassInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') tryUnlock(); });
+
+document.getElementById('lockAppBtn').addEventListener('click', () => {
+  document.getElementById('appRoot').style.display = 'none';
+  document.getElementById('lockScreen').style.display = 'flex';
+});
+
+document.getElementById('changePassBtn').addEventListener('click', () => {
+  const oldP = document.getElementById('oldPassInput').value;
+  const newP = document.getElementById('newPassInput').value;
+  const statusEl = document.getElementById('passChangeStatus');
+  if (oldP !== getPassword()) {
+    statusEl.textContent = 'Password ya sasa si sahihi.'; statusEl.className = 'status-bar err'; return;
+  }
+  if (!newP || newP.length < 4) {
+    statusEl.textContent = 'Password mpya iwe na angalau herufi/namba 4.'; statusEl.className = 'status-bar err'; return;
+  }
+  localStorage.setItem(LS_PASS, newP);
+  document.getElementById('oldPassInput').value = '';
+  document.getElementById('newPassInput').value = '';
+  statusEl.textContent = 'Password imebadilishwa.'; statusEl.className = 'status-bar';
+});
+
+// ======================= FUTA DATA (CHAT / KILA KITU) =======================
+document.getElementById('clearChatBtn').addEventListener('click', () => {
+  if (!confirm('Futa mazungumzo yote ya AI Chat?')) return;
+  chatHistory = [];
+  saveJSON(LS_CHAT, chatHistory);
+  renderChat();
+});
+
+document.getElementById('resetAllBtn').addEventListener('click', () => {
+  if (!confirm('Una uhakika? Hii itafuta kategoria zote, majina yote, na chat zote za AI. Haiwezi kurudishwa.')) return;
+  if (!confirm('Uhakika wa mwisho - endelea kufuta kila kitu?')) return;
+  localStorage.removeItem(LS_CAT);
+  localStorage.removeItem(LS_ITEMS);
+  localStorage.removeItem(LS_CHAT);
+  localStorage.removeItem(LS_ACTIVE_CAT);
+  location.reload();
+});
+
+// ======================= USAFISHAJI WA DATA YA ZAMANI (futa "Muziki" popote kwenye majina yaliyokwishahifadhiwa) =======================
+function cleanExistingMusicMentions() {
+  let changed = false;
+  items.forEach(it => {
+    if (it.genre && MUSIC_WORDS.test(it.genre)) {
+      it.genre = it.genre.split('/').map(s => s.trim()).filter(s => s && !MUSIC_WORDS.test(s)).join(' / ');
+      changed = true;
+    }
+    if (it.description && MUSIC_WORDS.test(it.description)) {
+      it.description = '';
+      changed = true;
+    }
+    if (it.year && MUSIC_WORDS.test(it.year)) {
+      it.year = '';
+      changed = true;
+    }
+  });
+  if (changed) saveJSON(LS_ITEMS, items);
+}
+cleanExistingMusicMentions();
+
+// ======================= INIT =======================
+renderCategoryChips();
+renderItems();
+renderChat();
+if (!getApiKey()) {
+  setStatus('Weka Gemini API Key kwenye Mipangilio (⚙️) ili kutumia AI.', '');
+}
+</script>
+</body>
+</html>
